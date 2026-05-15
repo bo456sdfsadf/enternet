@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enternet — Социальная инженерия</title>
+    <style>
+        :root {
+            --bg: #050508;
+            --surface: #0a0c14;
+            --surface2: #111422;
+            --border: #1c2035;
+            --text: #cdd6f4;
+            --text2: #6c7086;
+            --accent: #f38ba8;
+            --accent2: #cba6f7;
+            --radius: 14px;
+            --glow: 0 0 40px rgba(243, 139, 168, 0.35);
+            --glow2: 0 0 50px rgba(203, 166, 247, 0.35);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            min-height: 100vh;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* ============ CURSOR GLOW — мгновенный ============ */
+        .cursor-glow {
+            width: 300px;
+            height: 300px;
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 9999;
+            background: radial-gradient(circle, rgba(243,139,168,0.15) 0%, rgba(203,166,247,0.05) 35%, transparent 70%);
+            transform: translate(-50%, -50%);
+            filter: blur(20px);
+            will-change: left, top;
+        }
+
+        /* ============ CANVAS BACKGROUND ============ */
+        #bg-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.55;
+        }
+
+        .container {
+            max-width: 1340px;
+            margin: 0 auto;
+            padding: 0 28px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* ============ HEADER ============ */
+        .header {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(5,5,8,0.8);
+            backdrop-filter: blur(35px) saturate(200%);
+            border-bottom: 1px solid var(--border);
+            padding: 18px 0;
+            margin-bottom: 36px;
+        }
+        .header-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            max-width: 1340px;
+            margin: 0 auto;
+            padding: 0 28px;
+        }
+
+        /* ============ ЛОГОТИП ENTERNET СО СТИЛЬНОЙ БУКВОЙ E ============ */
+        .logo {
+            font-size: 26px;
+            font-weight: 900;
+            letter-spacing: -1px;
+            color: #fff;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .logo-e {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 900;
+            color: #050508;
+            box-shadow: var(--glow);
+            position: relative;
+            animation: logoFloat 3s ease-in-out infinite;
+        }
+        .logo-e::after {
+            content: '';
+            position: absolute;
+            inset: -3px;
+            border-radius: 14px;
+            border: 2px solid transparent;
+            background: linear-gradient(135deg, var(--accent), var(--accent2)) border-box;
+            -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+        }
+        @keyframes logoFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+        .logo-text {
+            display: flex;
+            align-items: baseline;
+            gap: 1px;
+        }
+        .logo-text .enter {
+            color: #fff;
+        }
+        .logo-text .net {
+            color: var(--accent);
+            font-weight: 800;
+        }
+        .logo-tagline {
+            font-size: 9px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--text2);
+            font-weight: 500;
+            display: block;
+            line-height: 1;
+            margin-top: -2px;
+        }
+
+        .nav { display: flex; gap: 4px; align-items: center; }
+        .nav-btn {
+            padding: 10px 20px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text2);
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            border-radius: 30px;
+            transition: all 0.3s ease;
+            letter-spacing: 0.3px;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            background: var(--surface2);
+            color: #fff;
+            border-color: var(--border);
+            box-shadow: var(--glow2);
+        }
+        /* Search */
+        .search-wrapper {
+            position: relative;
+            margin: 0 12px;
+        }
+        .search-input {
+            padding: 10px 16px 10px 40px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 30px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13px;
+            width: 220px;
+            transition: all 0.3s ease;
+        }
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: var(--glow);
+            width: 280px;
+        }
+        .search-input::placeholder { color: #444a63; }
+        .search-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text2);
+            font-size: 16px;
+            pointer-events: none;
+        }
+        .profile-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid var(--border);
+            transition: all 0.3s ease;
+            object-fit: cover;
+            margin-left: 8px;
+        }
+        .profile-avatar:hover {
+            border-color: var(--accent);
+            box-shadow: var(--glow);
+            transform: scale(1.12);
+        }
+
+        /* ============ LAYOUT ============ */
+        .layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 32px;
+            margin-bottom: 80px;
+        }
+
+        /* ============ SIDEBAR ============ */
+        .sidebar { position: sticky; top: 115px; height: fit-content; }
+        .sidebar-block {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+        .sidebar-block:hover { border-color: #2a2d3f; box-shadow: var(--glow2); }
+        .sidebar-title {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--text2);
+            margin-bottom: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .sidebar-title::before {
+            content: '';
+            width: 6px; height: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            animation: pulseDot 2s infinite;
+        }
+        @keyframes pulseDot {
+            0%, 100% { box-shadow: 0 0 6px var(--accent); }
+            50% { box-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent2); }
+        }
+        .topic-link {
+            display: block;
+            padding: 10px 14px;
+            color: var(--text2);
+            text-decoration: none;
+            font-size: 13px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            margin-bottom: 3px;
+            font-weight: 500;
+        }
+        .topic-link:hover { background: var(--surface2); color: #fff; transform: translateX(6px); }
+        .topic-link.active {
+            background: rgba(243,139,168,0.1);
+            color: var(--accent);
+            border-left: 3px solid var(--accent);
+            font-weight: 600;
+        }
+        .topic-count {
+            float: right;
+            font-size: 11px;
+            opacity: 0.5;
+            background: var(--surface2);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        /* ============ MAIN ============ */
+        .main-content { min-width: 0; }
+
+        /* ============ EMPTY STATE ============ */
+        .empty-state {
+            text-align: center;
+            padding: 80px 20px;
+            color: var(--text2);
+            animation: fadeSlide 0.5s ease;
+        }
+        @keyframes fadeSlide { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+        .empty-state .icon {
+            font-size: 56px;
+            margin-bottom: 20px;
+            display: block;
+            filter: grayscale(0.5);
+        }
+        .empty-state h3 {
+            color: #fff;
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+        .empty-state p {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* ============ CREATE POST ============ */
+        .create-post {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: all 0.3s ease;
+        }
+        .create-post:focus-within { border-color: var(--accent2); box-shadow: var(--glow2); }
+        .create-post textarea {
+            width: 100%;
+            padding: 14px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 90px;
+            transition: all 0.3s ease;
+            margin-bottom: 14px;
+        }
+        .create-post textarea:focus { outline: none; border-color: var(--accent); }
+        .create-post textarea::placeholder { color: #444a63; }
+
+        .btn {
+            padding: 10px 28px;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary { background: var(--accent); color: #000; box-shadow: var(--glow); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 0 50px rgba(243,139,168,0.55); }
+        .btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border); }
+        .btn-ghost:hover { background: var(--surface2); color: #fff; border-color: #444; }
+
+        /* ============ POST CARD ============ */
+        .post-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            margin-bottom: 16px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .post-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), var(--accent2), transparent);
+            transform: translateX(-100%);
+            transition: transform 0.6s ease;
+        }
+        .post-card:hover::before { transform: translateX(100%); }
+        .post-card:hover { border-color: #2a2d3f; box-shadow: 0 0 50px rgba(0,0,0,0.5), var(--glow2); transform: translateY(-4px); }
+        .post-category {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-bottom: 14px;
+            background: rgba(243,139,168,0.1);
+            color: var(--accent);
+        }
+        .post-header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+        .post-avatar { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--border); }
+        .post-meta { flex: 1; }
+        .post-author { font-weight: 700; font-size: 15px; color: #fff; }
+        .post-time { font-size: 12px; color: var(--text2); }
+        .post-text { font-size: 15px; line-height: 1.8; margin-bottom: 22px; color: #bac2de; }
+        .post-stats { display: flex; gap: 20px; padding-top: 18px; border-top: 1px solid var(--border); }
+        .stat-btn {
+            display: flex; align-items: center; gap: 7px;
+            padding: 8px 16px;
+            background: transparent;
+            border: 1px solid transparent;
+            color: var(--text2);
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            border-radius: 30px;
+            transition: all 0.3s ease;
+        }
+        .stat-btn:hover { background: var(--surface2); color: #fff; }
+        .stat-btn.liked { color: var(--accent); border-color: rgba(243,139,168,0.3); background: rgba(243,139,168,0.05); }
+
+        /* ============ COMMENTS ============ */
+        .comments-block { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); animation: fadeSlide 0.3s ease; }
+        .comment { padding: 12px 16px; background: var(--bg); border-radius: 8px; margin-bottom: 8px; font-size: 13px; border-left: 3px solid var(--border); }
+        .comment-author { font-weight: 700; color: var(--accent2); margin-right: 8px; }
+        .comment-form { display: flex; gap: 8px; margin-top: 14px; }
+        .comment-form input {
+            flex: 1; padding: 10px 16px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 30px; color: var(--text); font-family: inherit; font-size: 13px; transition: all 0.3s ease;
+        }
+        .comment-form input:focus { outline: none; border-color: var(--accent); }
+        .comment-form button {
+            padding: 10px 20px; background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 30px; color: #fff; cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 600; transition: all 0.3s ease;
+        }
+        .comment-form button:hover { background: var(--accent); border-color: var(--accent); color: #000; }
+
+        /* ============ INFO SECTIONS ============ */
+        .info-section {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: var(--radius); padding: 40px; margin-bottom: 24px; animation: fadeSlide 0.5s ease;
+        }
+        .info-section h2 { font-size: 28px; font-weight: 800; margin-bottom: 6px; color: #fff; letter-spacing: -0.5px; }
+        .info-section .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 28px; }
+        .info-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 28px; }
+        .info-card {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 24px;
+            transition: all 0.3s ease;
+        }
+        .info-card:hover { border-color: #3a3d55; box-shadow: var(--glow2); transform: translateY(-2px); }
+        .info-card .stat {
+            font-size: 44px; font-weight: 900;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 6px; letter-spacing: -2px;
+        }
+        .info-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 8px; color: #fff; }
+        .info-card p { font-size: 13px; color: var(--text2); line-height: 1.7; }
+
+        /* ============ OVERWHELM TEXT ============ */
+        .overwhelm-text { font-size: 15px; line-height: 1.9; color: #bac2de; columns: 2; column-gap: 40px; column-rule: 1px solid var(--border); }
+        .overwhelm-text p { margin-bottom: 16px; break-inside: avoid; }
+
+        /* ============ MODAL ============ */
+        .modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(10px); z-index: 200;
+            justify-content: center; align-items: center;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            padding: 36px; width: 90%; max-width: 440px;
+            animation: modalPop 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 60px rgba(0,0,0,0.8);
+        }
+        @keyframes modalPop { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal h3 { font-size: 20px; font-weight: 800; margin-bottom: 28px; color: #fff; }
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text2); margin-bottom: 8px; font-weight: 700; }
+        .form-group input {
+            width: 100%; padding: 12px 16px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 8px; color: var(--text); font-family: inherit; font-size: 15px; transition: all 0.3s ease;
+        }
+        .form-group input:focus { outline: none; border-color: var(--accent); box-shadow: var(--glow); }
+        .avatar-upload { text-align: center; margin-bottom: 24px; }
+        .avatar-preview { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; border: 3px solid var(--border); margin-bottom: 14px; transition: all 0.3s ease; }
+        .avatar-preview:hover { border-color: var(--accent); box-shadow: var(--glow); }
+        .file-input { display: none; }
+        .file-label {
+            display: inline-block; padding: 8px 18px; background: var(--surface2); border: 1px solid var(--border);
+            border-radius: 30px; cursor: pointer; font-size: 12px; color: var(--text2); font-weight: 600; transition: all 0.3s ease;
+        }
+        .file-label:hover { background: var(--bg); color: #fff; border-color: #555; }
+        .modal-buttons { display: flex; gap: 10px; margin-top: 28px; }
+        .modal-buttons .btn { flex: 1; }
+
+        /* ============ TOAST ============ */
+        .toast {
+            position: fixed; bottom: 28px; right: 28px; padding: 14px 28px;
+            background: var(--surface); border: 1px solid var(--accent); border-radius: 30px;
+            color: #fff; font-size: 13px; font-weight: 600; z-index: 300;
+            animation: toastSlide 0.4s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: var(--glow);
+        }
+        @keyframes toastSlide { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* ============ NO RESULTS ============ */
+        .no-results {
+            text-align: center; padding: 60px 20px; color: var(--text2);
+        }
+        .no-results .icon { font-size: 48px; margin-bottom: 16px; display: block; }
+
+        @media (max-width: 768px) {
+            .layout { grid-template-columns: 1fr; }
+            .sidebar { position: static; }
+            .overwhelm-text { columns: 1; }
+            .search-input { width: 140px; }
+            .search-input:focus { width: 180px; }
+            .header-inner { flex-wrap: wrap; gap: 12px; }
+            .logo { font-size: 22px; }
+            .logo-e { width: 36px; height: 36px; font-size: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Мгновенное свечение курсора -->
+    <div class="cursor-glow" id="cursorGlow"></div>
+    <canvas id="bg-canvas"></canvas>
+
+    <header class="header">
+        <div class="header-inner">
+            <a href="#" class="logo" onclick="switchTab('feed'); return false;">
+                <div class="logo-e">E</div>
+                <div>
+                    <div class="logo-text"><span class="enter">Entern</span><span class="net">et</span></div>
+                    <span class="logo-tagline">социальная инженерия</span>
+                </div>
+            </a>
+            <nav class="nav">
+                <button class="nav-btn active" onclick="switchTab('feed')">Лента</button>
+                <button class="nav-btn" onclick="switchTab('learn')">Обучение</button>
+                <button class="nav-btn" onclick="switchTab('stats')">Статистика</button>
+                <div class="search-wrapper">
+                    <span class="search-icon">⌕</span>
+                    <input type="text" class="search-input" id="searchInput" placeholder="Поиск по публикациям..." oninput="handleSearch()">
+                </div>
+                <img class="profile-avatar" id="headerAvatar"
+                     src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect fill='%23111422' width='36' height='36'/%3E%3Ctext x='50%25' y='55%25' text-anchor='middle' fill='%236c7086' font-size='15'%3E?%3C/text%3E%3C/svg%3E"
+                     alt="Profile" onclick="openProfile()">
+            </nav>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="layout">
+            <aside class="sidebar">
+                <div class="sidebar-block">
+                    <div class="sidebar-title">Категории</div>
+                    <a href="#" class="topic-link active" onclick="filterPosts('all', this)">Все материалы <span class="topic-count" id="count-all">0</span></a>
+                    <a href="#" class="topic-link" onclick="filterPosts('phishing', this)">Фишинг <span class="topic-count" id="count-phishing">0</span></a>
+                    <a href="#" class="topic-link" onclick="filterPosts('psychology', this)">Психология <span class="topic-count" id="count-psychology">0</span></a>
+                    <a href="#" class="topic-link" onclick="filterPosts('phone', this)">Телефонное мошенничество <span class="topic-count" id="count-phone">0</span></a>
+                    <a href="#" class="topic-link" onclick="filterPosts('social', this)">Социальные сети <span class="topic-count" id="count-social">0</span></a>
+                    <a href="#" class="topic-link" onclick="filterPosts('corporate', this)">Корпоративный шпионаж <span class="topic-count" id="count-corporate">0</span></a>
+                    <a href="#" class="topic-link" onclick="filterPosts('defense', this)">Методы защиты <span class="topic-count" id="count-defense">0</span></a>
+                </div>
+                <div class="sidebar-block" style="border-left: 3px solid var(--accent);">
+                    <div class="sidebar-title">Активность</div>
+                    <p style="font-size:12px;color:var(--text2);line-height:1.6;">
+                        <span id="total-posts">0</span> публикаций<br>
+                        <span id="total-likes">0</span> отметок<br>
+                        <span id="total-comments">0</span> комментариев
+                    </p>
+                </div>
+            </aside>
+
+            <main class="main-content">
+                <div id="feed-tab">
+                    <div class="create-post">
+                        <textarea id="newPost" placeholder="Опишите случай, метод или наблюдение... Тема определится автоматически."></textarea>
+                        <div style="display:flex;justify-content:flex-end;">
+                            <button class="btn btn-primary" onclick="createPost()">Опубликовать</button>
+                        </div>
+                    </div>
+                    <div id="postsContainer"></div>
+                </div>
+                <div id="learn-tab" style="display:none;">
+                    <div class="info-section">
+                        <h2>Социальная инженерия</h2>
+                        <p class="subtitle">Искусство манипуляции сознанием для получения доступа к данным и системам</p>
+                        <div class="info-grid">
+                            <div class="info-card"><div class="stat">98%</div><h3>Кибератак</h3><p>начинаются с социальной инженерии — от фишинга до телефонного звонка</p></div>
+                            <div class="info-card"><div class="stat">$4.35M</div><h3>Средний ущерб</h3><p>от успешной атаки с использованием социальной инженерии на компанию</p></div>
+                            <div class="info-card"><div class="stat">60%</div><h3>Сотрудников</h3><p>открывают фишинговые письма в первый час после получения</p></div>
+                            <div class="info-card"><div class="stat">3.4B</div><h3>Писем в день</h3><p>фишинговых сообщений отправляется ежедневно по всему миру</p></div>
+                        </div>
+                        <div class="overwhelm-text">
+                            <p><strong style="color:var(--accent);">Авторитет:</strong> Люди склонны подчиняться фигурам власти. Злоумышленники выдают себя за руководителей, сотрудников IT-отделов, представителей правоохранительных органов. Форма, тон, терминология — всё создаёт иллюзию легитимности. Жертва выполняет требования, не задумываясь, потому что "начальник сказал".</p>
+                            <p><strong style="color:var(--accent);">Срочность:</strong> Создание искусственного кризиса отключает критическое мышление. "Ваш аккаунт заблокирован через 24 часа", "Подозрительная транзакция требует немедленного подтверждения". Мозг переключается в режим быстрого реагирования, минуя анализ.</p>
+                            <p><strong style="color:var(--accent);">Социальное доказательство:</strong> Если "все так делают" — это безопасно. Мошенники создают фальшивые отзывы, поддельные профили "клиентов", имитируют массовость. Человек видит толпу и следует за ней, не проверяя направление.</p>
+                            <p><strong style="color:var(--accent);">Дефицит и эксклюзивность:</strong> "Только сегодня", "Последний шанс", "Специально для вас". Ограниченное предложение вызывает страх упущенной выгоды. Рациональное решение подменяется импульсивным действием.</p>
+                            <p><strong style="color:var(--accent);">Взаимность:</strong> Маленькая услуга создаёт чувство долга. Бесплатная консультация, помощь с "проблемой", подарок — после этого жертва чувствует себя обязанной ответить, предоставляя данные.</p>
+                        </div>
+                    </div>
+                    <div class="info-section">
+                        <h2>Виды фишинга</h2>
+                        <p class="subtitle">Эволюция методов обмана</p>
+                        <div class="info-grid">
+                            <div class="info-card"><h3>Email-фишинг</h3><p>Массовые рассылки под видом легитимных организаций с поддельными ссылками на сайты-клоны.</p></div>
+                            <div class="info-card"><h3>Spear-фишинг</h3><p>Целевые атаки с предварительным сбором информации о жертве из соцсетей и баз данных.</p></div>
+                            <div class="info-card"><h3>Whaling</h3><p>Охота на топ-менеджмент — письма имитируют юридические запросы и срочные деловые предложения.</p></div>
+                            <div class="info-card"><h3>Smishing / Vishing</h3><p>Фишинг через SMS и голосовые звонки с подменой номеров.</p></div>
+                            <div class="info-card"><h3>Clone-фишинг</h3><p>Перехват легитимных писем с заменой вложений и ссылок на вредоносные.</p></div>
+                            <div class="info-card"><h3>Angler-фишинг</h3><p>Атаки через фейковые аккаунты служб поддержки в социальных сетях.</p></div>
+                        </div>
+                    </div>
+                </div>
+                <div id="stats-tab" style="display:none;">
+                    <div class="info-section">
+                        <h2>Глобальная статистика</h2>
+                        <p class="subtitle">Данные из отчётов по кибербезопасности за 2024 год</p>
+                        <div class="info-grid">
+                            <div class="info-card"><div class="stat">91%</div><h3>Атак через фишинг</h3><p>Большинство взломов корпоративных сетей начинается с одного письма</p></div>
+                            <div class="info-card"><div class="stat">$10.5T</div><h3>Прогноз ущерба</h3><p>Совокупный годовой ущерб от киберпреступности к 2025 году</p></div>
+                            <div class="info-card"><div class="stat">1 из 3</div><h3>Сотрудников кликает</h3><p>Каждый третий работник переходил по фишинговой ссылке в тестовых симуляциях</p></div>
+                            <div class="info-card"><div class="stat">287</div><h3>Дней на обнаружение</h3><p>Среднее время между проникновением и обнаружением атаки</p></div>
+                            <div class="info-card"><div class="stat">76%</div><h3>Компаний атакованы</h3><p>Организаций столкнулись с целевыми атаками социальной инженерии в 2023</p></div>
+                            <div class="info-card"><div class="stat">45%</div><h3>Повторных атак</h3><p>Жертв подвергаются повторным атакам в течение года</p></div>
+                        </div>
+                    </div>
+                    <div class="info-section">
+                        <h2>Методы защиты</h2>
+                        <p class="subtitle">Комплексный подход</p>
+                        <div class="info-grid">
+                            <div class="info-card"><h3>Обучение</h3><p>Регулярные симуляции фишинга с разбором ошибок. Практика важнее теории.</p></div>
+                            <div class="info-card"><h3>MFA</h3><p>Многофакторная аутентификация снижает риск на 99.9% даже при утечке пароля.</p></div>
+                            <div class="info-card"><h3>Zero Trust</h3><p>Ни один пользователь или устройство не доверяются по умолчанию.</p></div>
+                            <div class="info-card"><h3>DMARC/SPF/DKIM</h3><p>Технические фильтры для защиты от подделки email-сообщений.</p></div>
+                            <div class="info-card"><h3>Верификация</h3><p>Строгие процедуры подтверждения запросов на передачу данных.</p></div>
+                            <div class="info-card"><h3>Мониторинг утечек</h3><p>Проверка корпоративных данных в базах скомпрометированных паролей.</p></div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Profile Modal -->
+    <div class="modal-overlay" id="profileModal">
+        <div class="modal">
+            <h3>Профиль</h3>
+            <div class="avatar-upload">
+                <img id="avatarPreview" class="avatar-preview"
+                     src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23111422' width='80' height='80'/%3E%3Ctext x='50%25' y='55%25' text-anchor='middle' fill='%236c7086' font-size='30'%3E?%3C/text%3E%3C/svg%3E"
+                     alt="Avatar">
+                <input type="file" id="avatarInput" class="file-input" accept="image/*" onchange="previewAvatar(event)">
+                <label for="avatarInput" class="file-label">Загрузить фото</label>
+            </div>
+            <div class="form-group"><label>Имя</label><input type="text" id="profileName" placeholder="Ваше имя"></div>
+            <div class="form-group"><label>Статус</label><input type="text" id="profileStatus" placeholder="О себе"></div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="saveProfile()">Сохранить</button>
+                <button class="btn btn-ghost" onclick="closeProfile()">Отмена</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============ STATE ============
+        const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Crect fill='%23111422' width='80' height='80'/%3E%3Ctext x='50%25' y='55%25' text-anchor='middle' fill='%236c7086' font-size='30'%3E?%3C/text%3E%3C/svg%3E";
+        const DEFAULT_AVATAR_SMALL = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36'%3E%3Crect fill='%23111422' width='36' height='36'/%3E%3Ctext x='50%25' y='55%25' text-anchor='middle' fill='%236c7086' font-size='15'%3E?%3C/text%3E%3C/svg%3E";
+
+        let currentUser = { name: 'Участник', avatar: DEFAULT_AVATAR, status: '' };
+
+        // ============ АВТОКАТЕГОРИЗАЦИЯ ============
+        const categoryKeywords = {
+            phishing: ['фишинг', 'phishing', 'письмо', 'email', 'почта', 'ссылка', 'банк', 'логин', 'пароль', 'аккаунт', 'поддельный сайт', 'клон', 'spf', 'dkim', 'dmarc', 'рассылка'],
+            psychology: ['психология', 'манипуляция', 'доверие', 'авторитет', 'срочность', 'страх', 'жадность', 'влияние', 'сознание', 'когнитив', 'обман', 'иллюзия', 'восприятие', 'эмоция', 'стресс', 'паника'],
+            phone: ['звонок', 'телефон', 'смс', 'sms', 'vishing', 'голос', 'трубка', 'номер', 'оператор', 'колл-центр', 'звонил', 'перезвонить', 'мобильный'],
+            social: ['соцсеть', 'социальная сеть', 'instagram', 'facebook', 'вконтакте', 'telegram', 'whatsapp', 'linkedin', 'профиль', 'друг', 'подписчик', 'лайк', 'аккаунт соц', 'твиттер'],
+            corporate: ['корпоративный', 'компания', 'сотрудник', 'коллега', 'начальник', 'доступ', 'пропуск', 'офис', 'документ', 'шпионаж', 'конкурент', 'слив', 'утечка', 'ndа', 'коммерческая тайна'],
+            defense: ['защита', 'безопасность', 'пароль', 'менеджер паролей', 'mfa', '2fa', 'аутентификация', 'zero trust', 'обновление', 'антивирус', 'шифрование', 'vpn', 'резервная копия', 'бэкап', 'протокол', 'верификация']
+        };
+
+        function detectCategory(text) {
+            const lower = text.toLowerCase();
+            const scores = {};
+            for (const [cat, keywords] of Object.entries(categoryKeywords)) {
+                scores[cat] = 0;
+                for (const kw of keywords) if (lower.includes(kw)) scores[cat] += 1;
+            }
+            let best = 'general', bestScore = 0;
+            for (const [cat, score] of Object.entries(scores)) if (score > bestScore) { bestScore = score; best = cat; }
+            if (bestScore === 0) best = lower.length > 50 ? 'psychology' : 'general';
+            return best;
+        }
+
+        // ============ ПУСТОЙ МАССИВ ПОСТОВ — только то, что создадут пользователи ============
+        let posts = [];
+
+        let currentTab = 'feed';
+        let currentFilter = 'all';
+        let searchQuery = '';
+
+        // ============ PERSISTENCE ============
+        function saveState() {
+            sessionStorage.setItem('enternet_user', JSON.stringify(currentUser));
+            sessionStorage.setItem('enternet_posts', JSON.stringify(posts));
+        }
+        function loadState() {
+            try {
+                const u = sessionStorage.getItem('enternet_user');
+                const p = sessionStorage.getItem('enternet_posts');
+                if (u) currentUser = JSON.parse(u);
+                if (p) posts = JSON.parse(p);
+            } catch(e) {}
+        }
+        loadState();
+
+        // ============ UI ============
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.nav-btn').forEach((b,i) => {
+                b.classList.remove('active');
+                if ((tab==='feed'&&i===0)||(tab==='learn'&&i===1)||(tab==='stats'&&i===2)) b.classList.add('active');
+            });
+            document.getElementById('feed-tab').style.display = tab==='feed'?'block':'none';
+            document.getElementById('learn-tab').style.display = tab==='learn'?'block':'none';
+            document.getElementById('stats-tab').style.display = tab==='stats'?'block':'none';
+            if (tab==='feed') renderPosts();
+            updateBackground(tab);
+        }
+
+        function filterPosts(cat, el) {
+            currentFilter = cat;
+            document.querySelectorAll('.topic-link').forEach(l => l.classList.remove('active'));
+            if (el) el.classList.add('active');
+            document.getElementById('searchInput').value = '';
+            searchQuery = '';
+            renderPosts();
+        }
+
+        function getCategoryLabel(cat) {
+            const labels = { phishing:'Фишинг', psychology:'Психология', phone:'Телефонное мошенничество', social:'Социальные сети', corporate:'Корпоративный шпионаж', defense:'Методы защиты', general:'Общее' };
+            return labels[cat] || 'Общее';
+        }
+
+        function getFilteredPosts() {
+            let filtered = currentFilter === 'all' ? [...posts] : posts.filter(p => p.category === currentFilter);
+            if (searchQuery.trim()) {
+                const q = searchQuery.toLowerCase();
+                filtered = filtered.filter(p =>
+                    p.content.toLowerCase().includes(q) ||
+                    p.author.toLowerCase().includes(q) ||
+                    getCategoryLabel(p.category).toLowerCase().includes(q)
+                );
+            }
+            return filtered;
+        }
+
+        function handleSearch() {
+            searchQuery = document.getElementById('searchInput').value;
+            renderPosts();
+        }
+
+        function createPost() {
+            const content = document.getElementById('newPost').value.trim();
+            if (!content) return toast('Напишите текст');
+            const category = detectCategory(content);
+            posts.unshift({
+                id: Date.now(),
+                author: currentUser.name,
+                avatar: currentUser.avatar,
+                content,
+                date: new Date().toISOString().split('T')[0],
+                likes: 0, liked: false,
+                category,
+                comments: []
+            });
+            saveState();
+            document.getElementById('newPost').value = '';
+            searchQuery = '';
+            document.getElementById('searchInput').value = '';
+            currentFilter = 'all';
+            document.querySelectorAll('.topic-link').forEach((l,i) => l.classList.toggle('active', i===0));
+            renderPosts();
+            updateCounts();
+            toast(`Опубликовано → ${getCategoryLabel(category)}`);
+        }
+
+        function likePost(id) {
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+            post.liked ? post.likes-- : post.likes++;
+            post.liked = !post.liked;
+            saveState();
+            renderPosts();
+            updateCounts();
+        }
+
+        function addComment(id) {
+            const input = document.getElementById(`cinp-${id}`);
+            const text = input?.value.trim();
+            if (!text) return toast('Введите комментарий');
+            const post = posts.find(p => p.id === id);
+            if (!post) return;
+            post.comments.push({ author: currentUser.name, text });
+            saveState();
+            renderPosts();
+            updateCounts();
+        }
+
+        function toggleComments(id) {
+            const el = document.getElementById(`comments-${id}`);
+            if (el) el.style.display = el.style.display==='none'?'block':'none';
+        }
+
+        function updateCounts() {
+            document.getElementById('count-all').textContent = posts.length;
+            document.getElementById('count-phishing').textContent = posts.filter(p=>p.category==='phishing').length;
+            document.getElementById('count-psychology').textContent = posts.filter(p=>p.category==='psychology').length;
+            document.getElementById('count-phone').textContent = posts.filter(p=>p.category==='phone').length;
+            document.getElementById('count-social').textContent = posts.filter(p=>p.category==='social').length;
+            document.getElementById('count-corporate').textContent = posts.filter(p=>p.category==='corporate').length;
+            document.getElementById('count-defense').textContent = posts.filter(p=>p.category==='defense').length;
+            document.getElementById('total-posts').textContent = posts.length;
+            document.getElementById('total-likes').textContent = posts.reduce((s,p)=>s+p.likes,0);
+            document.getElementById('total-comments').textContent = posts.reduce((s,p)=>s+p.comments.length,0);
+        }
+
+        function renderPosts() {
+            const container = document.getElementById('postsContainer');
+            const filtered = getFilteredPosts();
+
+            // Если вообще нет постов в системе
+            if (posts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <span class="icon">🧠</span>
+                        <h3>Пока нет публикаций</h3>
+                        <p>Станьте первым, кто поделится знанием о социальной инженерии.<br>Напишите пост в поле выше — тема определится автоматически.</p>
+                    </div>`;
+                updateCounts();
+                return;
+            }
+
+            // Если посты есть, но фильтр/поиск ничего не дал
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="no-results">
+                        <span class="icon">🔍</span>
+                        <p>Ничего не найдено</p>
+                        <p style="font-size:12px;">Попробуйте изменить запрос или фильтр</p>
+                    </div>`;
+                updateCounts();
+                return;
+            }
+
+            container.innerHTML = filtered.map(post => `
+                <div class="post-card">
+                    <span class="post-category">${getCategoryLabel(post.category)}</span>
+                    <div class="post-header">
+                        <img class="post-avatar" src="${post.avatar}" alt="" onerror="this.src='${DEFAULT_AVATAR_SMALL}'">
+                        <div class="post-meta">
+                            <div class="post-author">${post.author}</div>
+                            <div class="post-time">${post.date}</div>
+                        </div>
+                    </div>
+                    <div class="post-text">${post.content}</div>
+                    <div class="post-stats">
+                        <button class="stat-btn ${post.liked?'liked':''}" onclick="likePost(${post.id})">
+                            ${post.liked?'❤️':'♡'} ${post.likes}
+                        </button>
+                        <button class="stat-btn" onclick="toggleComments(${post.id})">
+                            💬 ${post.comments.length}
+                        </button>
+                    </div>
+                    <div class="comments-block" id="comments-${post.id}" style="display:none">
+                        ${post.comments.map(c => `<div class="comment"><span class="comment-author">${c.author}</span>${c.text}</div>`).join('')}
+                        <div class="comment-form">
+                            <input type="text" id="cinp-${post.id}" placeholder="Комментарий...">
+                            <button onclick="addComment(${post.id})">→</button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            updateCounts();
+        }
+
+        // ============ PROFILE ============
+        function openProfile() {
+            document.getElementById('avatarPreview').src = currentUser.avatar;
+            document.getElementById('profileName').value = currentUser.name;
+            document.getElementById('profileStatus').value = currentUser.status || '';
+            document.getElementById('profileModal').classList.add('active');
+        }
+        function closeProfile() { document.getElementById('profileModal').classList.remove('active'); }
+        function previewAvatar(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = ev => document.getElementById('avatarPreview').src = ev.target.result;
+            reader.readAsDataURL(file);
+        }
+        function saveProfile() {
+            const name = document.getElementById('profileName').value.trim();
+            if (!name) return toast('Введите имя');
+            const oldName = currentUser.name;
+            currentUser.name = name;
+            currentUser.status = document.getElementById('profileStatus').value.trim();
+            currentUser.avatar = document.getElementById('avatarPreview').src;
+            posts.forEach(p => { if (p.author === oldName) { p.author = name; p.avatar = currentUser.avatar; } });
+            document.getElementById('headerAvatar').src = currentUser.avatar;
+            saveState();
+            closeProfile();
+            renderPosts();
+            toast('Профиль обновлён');
+        }
+        function toast(msg) {
+            const t = document.createElement('div');
+            t.className = 'toast';
+            t.textContent = msg;
+            document.body.appendChild(t);
+            setTimeout(() => { t.style.opacity='0'; t.style.transition='0.3s'; setTimeout(()=>t.remove(),300); }, 2800);
+        }
+
+        // ============ CURSOR GLOW — мгновенный ============
+        const glow = document.getElementById('cursorGlow');
+        document.addEventListener('mousemove', e => {
+            glow.style.left = e.clientX + 'px';
+            glow.style.top = e.clientY + 'px';
+        });
+
+        // ============ LIVE BACKGROUND ============
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let bgMode = 'default';
+
+        function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function createParticles() {
+            particles = [];
+            const count = bgMode==='feed'?80:bgMode==='learn'?60:bgMode==='stats'?100:50;
+            for (let i=0;i<count;i++) {
+                particles.push({
+                    x: Math.random()*canvas.width,
+                    y: Math.random()*canvas.height,
+                    vx: (Math.random()-0.5)*0.5,
+                    vy: (Math.random()-0.5)*0.5,
+                    size: Math.random()*2+0.5,
+                    color: bgMode==='feed'?(Math.random()>0.5?'243,139,168':'203,166,247'):bgMode==='learn'?'137,180,250':bgMode==='stats'?'166,227,161':'108,112,134'
+                });
+            }
+        }
+
+        function drawBackground() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            const grad = ctx.createRadialGradient(canvas.width/2,canvas.height/2,0,canvas.width/2,canvas.height/2,canvas.width*0.8);
+            if (bgMode==='feed') { grad.addColorStop(0,'rgba(243,139,168,0.03)'); grad.addColorStop(0.5,'rgba(203,166,247,0.02)'); grad.addColorStop(1,'rgba(5,5,8,0)'); }
+            else if (bgMode==='learn') { grad.addColorStop(0,'rgba(137,180,250,0.03)'); grad.addColorStop(0.5,'rgba(137,220,250,0.02)'); grad.addColorStop(1,'rgba(5,5,8,0)'); }
+            else if (bgMode==='stats') { grad.addColorStop(0,'rgba(166,227,161,0.03)'); grad.addColorStop(0.5,'rgba(249,226,175,0.02)'); grad.addColorStop(1,'rgba(5,5,8,0)'); }
+            ctx.fillStyle = grad;
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+
+            particles.forEach((p,i)=>{
+                p.x+=p.vx; p.y+=p.vy;
+                if(p.x<0||p.x>canvas.width)p.vx*=-1;
+                if(p.y<0||p.y>canvas.height)p.vy*=-1;
+                for(let j=i+1;j<particles.length;j++){
+                    const dx=p.x-particles[j].x, dy=p.y-particles[j].y;
+                    const dist=Math.sqrt(dx*dx+dy*dy);
+                    if(dist<120){
+                        ctx.beginPath();
+                        ctx.strokeStyle=`rgba(${p.color},${0.1*(1-dist/120)})`;
+                        ctx.lineWidth=0.5;
+                        ctx.moveTo(p.x,p.y);
+                        ctx.lineTo(particles[j].x,particles[j].y);
+                        ctx.stroke();
+                    }
+                }
+                ctx.beginPath();
+                ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+                ctx.fillStyle=`rgba(${p.color},0.6)`;
+                ctx.fill();
+                ctx.shadowBlur=10;
+                ctx.shadowColor=`rgba(${p.color},0.4)`;
+                ctx.fill();
+                ctx.shadowBlur=0;
+            });
+            requestAnimationFrame(drawBackground);
+        }
+
+        function updateBackground(mode) { bgMode = mode; createParticles(); }
+        createParticles();
+        drawBackground();
+
+        // ============ INIT ============
+        document.getElementById('profileModal').addEventListener('click', function(e){ if(e.target===this) closeProfile(); });
+        document.addEventListener('keydown', function(e){
+            if(e.ctrlKey&&e.key==='Enter'&&currentTab==='feed') createPost();
+            if(e.key==='Escape') closeProfile();
+        });
+
+        renderPosts();
+        updateCounts();
+    </script>
+</body>
+</html>
